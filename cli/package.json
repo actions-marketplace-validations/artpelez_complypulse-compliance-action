@@ -1,0 +1,46 @@
+{
+  "name": "complypulse",
+  "version": "1.0.0",
+  "description": "Zero-dependency CLI for 4-pillar EU website compliance audits (GDPR Consent Mode v2, EAA 2025 / WCAG 2.2 AA, SPF/DMARC/DKIM/MTA-STS, and OWASP TLS) via ComplyPulse.",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://complypulse.app/integrations",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/artpelez/complypulse-compliance-action.git",
+    "directory": "cli"
+  },
+  "bugs": {
+    "url": "https://complypulse.app/support"
+  },
+  "keywords": [
+    "compliance",
+    "gdpr",
+    "consent-mode-v2",
+    "eaa-2025",
+    "wcag",
+    "accessibility",
+    "dmarc",
+    "spf",
+    "owasp",
+    "security-headers",
+    "tls",
+    "cli",
+    "ci-cd"
+  ],
+  "bin": {
+    "complypulse": "./bin/complypulse.mjs"
+  },
+  "main": "./bin/complypulse.mjs",
+  "exports": {
+    ".": "./bin/complypulse.mjs"
+  },
+  "files": [
+    "bin/",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {}
+}

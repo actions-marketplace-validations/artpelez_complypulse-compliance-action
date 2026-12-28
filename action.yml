@@ -1,0 +1,121 @@
+name: 'ComplyPulse EU Compliance Audit'
+description: 'Run a 4-pillar GDPR Consent Mode v2, EAA 2025 / WCAG 2.2 AA, DMARC/SPF, and OWASP TLS compliance gate with a live GitHub Step Summary scorecard.'
+author: 'ComplyPulse'
+
+branding:
+  icon: 'shield'
+  color: 'orange'
+
+inputs:
+  url:
+    description: 'Public website URL or hostname to audit (e.g. https://yourdomain.eu)'
+    required: true
+  min-score:
+    description: 'Minimum overall compliance score (0-100) required to pass the CI gate'
+    required: false
+    default: '0'
+  fail-on-below:
+    description: 'Fail the workflow (exit 1) if score is below min-score. Set to "false" to warn only.'
+    required: false
+    default: 'true'
+  api-url:
+    description: 'ComplyPulse API origin URL'
+    required: false
+    default: 'https://complypulse.app'
+
+outputs:
+  score:
+    description: 'Overall 0-100 ComplyPulse compliance score'
+    value: ${{ steps.audit.outputs.score }}
+  grade:
+    description: 'Compliance letter grade (A+ to F)'
+    value: ${{ steps.audit.outputs.grade }}
+  report-url:
+    description: 'Permanent shareable ComplyPulse audit report URL (/r/<slug>)'
+    value: ${{ steps.audit.outputs.report-url }}
+  badge-markdown:
+    description: 'Copy-paste Markdown snippet for the live SVG compliance shield badge'
+    value: ${{ steps.audit.outputs.badge-markdown }}
+  passed:
+    description: 'Whether the audit passed the configured min-score threshold ("true" or "false")'
+    value: ${{ steps.audit.outputs.passed }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run ComplyPulse 4-Pillar Audit
+      id: audit
+      shell: bash
+      env:
+        INPUT_URL: ${{ inputs.url }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_FAIL_ON_BELOW: ${{ inputs.fail-on-below }}
+        INPUT_API_URL: ${{ inputs.api-url }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+
+        LOCAL_CLI="${ACTION_PATH}/cli/bin/complypulse.mjs"
+        CLI_ARGS=("$INPUT_URL" "--json" "--github-summary" "--api" "$INPUT_API_URL")
+
+        if [[ -n "$INPUT_MIN_SCORE" && "$INPUT_MIN_SCORE" != "0" ]]; then
+          CLI_ARGS+=("--min-score" "$INPUT_MIN_SCORE")
+        fi
+
+        if [[ "${INPUT_FAIL_ON_BELOW,,}" != "true" ]]; then
+          CLI_ARGS+=("--warn-only")
+        fi
+
+        TMP_JSON="$(mktemp)"
+        trap 'rm -f "$TMP_JSON"' EXIT
+
+        set +e
+        if [[ -f "$LOCAL_CLI" ]]; then
+          node "$LOCAL_CLI" "${CLI_ARGS[@]}" > "$TMP_JSON"
+          CLI_EXIT=$?
+        else
+          npx --yes complypulse@1 "${CLI_ARGS[@]}" > "$TMP_JSON"
+          CLI_EXIT=$?
+        fi
+        set -e
+
+        if [[ ! -s "$TMP_JSON" ]]; then
+          echo "::error::ComplyPulse audit failed without JSON output (exit code $CLI_EXIT)."
+          exit 1
+        fi
+
+        node - "$TMP_JSON" <<'NODE_EOF'
+        const fs = require('node:fs');
+        const raw = fs.readFileSync(process.argv[2], 'utf8');
+        const data = JSON.parse(raw);
+
+        const outPath = process.env.GITHUB_OUTPUT;
+        if (outPath) {
+          const lines = [
+            `score=${data.overallScore}`,
+            `grade=${data.grade}`,
+            `report-url=${data.reportUrl}`,
+            `badge-markdown=${data.badgeMarkdown}`,
+            `passed=${Boolean(data.passed)}`,
+          ];
+          fs.appendFileSync(outPath, `${lines.join('\n')}\n`, 'utf8');
+        }
+
+        const minScore = Number(process.env.INPUT_MIN_SCORE || '0');
+        const failOnBelow = String(process.env.INPUT_FAIL_ON_BELOW || 'true').toLowerCase() === 'true';
+
+        console.log(`ComplyPulse Audit: ${data.hostname} — ${data.overallScore}/100 (Grade ${data.grade})`);
+        console.log(`  Privacy: ${data.scores.privacy} | EAA 2025: ${data.scores.accessibility} | Email DNS: ${data.scores.emailAuth} | Security/TLS: ${data.scores.security}`);
+        console.log(`  Full Report: ${data.reportUrl}`);
+
+        if (minScore > 0 && data.overallScore < minScore) {
+          const msg = `ComplyPulse compliance score ${data.overallScore}/100 is below threshold ${minScore}/100. Report: ${data.reportUrl}`;
+          if (failOnBelow) {
+            console.log(`::error::${msg}`);
+          } else {
+            console.log(`::warning::${msg}`);
+          }
+        }
+        NODE_EOF
+
+        exit "$CLI_EXIT"

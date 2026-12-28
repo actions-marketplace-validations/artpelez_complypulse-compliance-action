@@ -1,0 +1,13 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "app.complypulse/scanner",
+  "description": "Free remote MCP server to audit any website for EU Privacy (Consent Mode v2), EAA 2025/WCAG 2.2 AA, SPF/DMARC/DKIM, and OWASP/TLS.",
+  "websiteUrl": "https://complypulse.app/integrations",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://complypulse.app/api/mcp"
+    }
+  ]
+}
