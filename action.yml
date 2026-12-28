@@ -1,5 +1,5 @@
 name: 'ComplyPulse EU Compliance Audit'
-description: 'Run a 4-pillar GDPR Consent Mode v2, EAA 2025 / WCAG 2.2 AA, DMARC/SPF, and OWASP TLS compliance gate with a live GitHub Step Summary scorecard.'
+description: '4-pillar GDPR Consent Mode v2, EAA 2025/WCAG 2.2, DMARC/SPF, and OWASP TLS compliance gate & report.'
 author: 'ComplyPulse'
 
 branding:
