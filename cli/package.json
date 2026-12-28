@@ -7,7 +7,7 @@
   "homepage": "https://complypulse.app/integrations",
   "repository": {
     "type": "git",
-    "url": "https://github.com/artpelez/complypulse-compliance-action.git",
+    "url": "git+https://github.com/artpelez/complypulse-compliance-action.git",
     "directory": "cli"
   },
   "bugs": {
@@ -29,7 +29,7 @@
     "ci-cd"
   ],
   "bin": {
-    "complypulse": "./bin/complypulse.mjs"
+    "complypulse": "bin/complypulse.mjs"
   },
   "main": "./bin/complypulse.mjs",
   "exports": {
